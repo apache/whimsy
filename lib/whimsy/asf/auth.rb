@@ -21,7 +21,7 @@ module ASF
     # The optional <tt>auth_path</tt> parameter allows the directory path to be overridden
     # This is intended for testing only
     def initialize(file='asf', auth_path=nil)
-      raise ArgumentError("Invalid file: #{file}") unless %w(asf pit).include? file
+      raise ArgumentError.new("Invalid file: #{file}") unless %w(asf pit).include? file
       if auth_path
         require 'wunderbar'
         Wunderbar.warn "Overriding Git infrastructure-puppet auth path as: #{auth_path}"

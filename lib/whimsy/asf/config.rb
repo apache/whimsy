@@ -137,7 +137,7 @@ module ASF
     # Testing only: override svn config
     # path must end in /*
     def self.setsvnroot(path)
-      raise RuntimeError "Invalid path: #{path}" unless path.end_with? '/*'
+      raise RuntimeError, "Invalid path: #{path}" unless path.end_with? '/*'
 
       @config[:svn] = path
     end

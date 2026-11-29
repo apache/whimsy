@@ -638,7 +638,7 @@ module ASF
     # rename a person/committer
     def rename(newid, attrs={})
       # ensure person exists in LDAP
-      raise ArgumentError(self.id) unless self.dn
+      raise ArgumentError.new(self.id) unless self.dn
 
       # create a new person/committer (this should create new uid/gid numbers, if not overridden)
       new_person = ASF::Committer.create(self.attrs.merge(attrs).merge(uid: newid))
