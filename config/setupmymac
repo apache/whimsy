@@ -294,7 +294,6 @@ end
 ### Define directories
 
 directories = [
-  '/srv/agenda',
   '/srv/cache',
   '/srv/mail',
   '/srv/mail/secretary',

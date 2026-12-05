@@ -136,7 +136,6 @@ and running - these are only needed for a new deployment.
  * Synchronising data: Whimsy keeps some data locally on the server. This needs to be copied across prior to switchover.
  Using the `www-data` user, copy over the following directories from
    the previous whimsy-vm server:
-   * `/srv/agenda`
    * `/srv/gpg` - this contains the public key ring used to check ICLA signatures
    * `/srv/mail` - Note that the /srv/mail/* directory entries may be different between hosts.
      This is because the full email content is used if no Message-Id is found (happens occasionally),
