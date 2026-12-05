@@ -37,7 +37,6 @@ LISTS = {
 
 MISC = {
   'mentors.cgi' => "New Member mentoring program overview",
-  'board-attend.cgi' => "Director attendance statistics at board meetings",
   'ldap-namecheck.cgi' => "Crosscheck LDAP Names With Public Name from ICLAs",
   'namediff.cgi' => "Crosscheck Members Names With ICLA records",
   'mirror_check.cgi' => "ASF Distribution Mirror Check - is a mirror configured correctly",
