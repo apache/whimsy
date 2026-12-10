@@ -2,7 +2,9 @@ class MemberSearch < Vue
   def initialize
     @list = []
     @ready = false
-    @search = ''
+    @search_id = ''
+    @search_name = ''
+    @search_status = ''
     @members = []
     @sortby = 'name'
     @desc = false
@@ -16,7 +18,7 @@ class MemberSearch < Vue
     if ls_members
       @members = JSON.parse(ls_members)
       @ready = true
-      self.change(target: {value: @search})
+      self.change()
     end
 
     # load fresh data from the server
@@ -25,7 +27,7 @@ class MemberSearch < Vue
         response.json().then do |members|
           @members = members
           @ready = true
-          self.change(target: {value: @search})
+          self.change()
           localStorage.setItem(local_var, @members.inspect)
         end
       }.catch {|error|
@@ -34,16 +36,26 @@ class MemberSearch < Vue
     end
   end
 
-  def change(event)
-    @search = event.target.value
-    search = @search.downcase().split(' ')
+  # "quoted" text must equal the whole value; otherwise every word must match
+  def match(value, query)
+    query = query.downcase().strip()
+    value = value.downcase()
+    if query.length > 1 and query[0] == '"' and query[query.length - 1] == '"'
+      return value == query.slice(1, query.length - 1)
+    end
+    return query.split(' ').all? {|part| value.include? part}
+  end
 
+  def update(event)
+    self["search_#{event.target.dataset.field}"] = event.target.value
+    self.change()
+  end
+
+  def change()
     @list = @members.select do |member|
-      search.all? do |part|
-        member.id.include? part or
-        member.name.downcase().include? part or
-        (member.status || member.issue || '').downcase().include? part
-      end
+      self.match(member.id, @search_id) and
+      self.match(member.name, @search_name) and
+      self.match(member.status || member.issue || '', @search_status)
     end
   end
 
@@ -95,18 +107,20 @@ class MemberSearch < Vue
       _label.control_label.col_sm_3 'Search for', for: 'search-text'
       _div.col_sm_9 do
         _div.input_group do
-          _input.form_control autofocus: true, value: @search,
-            onInput: self.change
-          _span.input_group_addon do
-            _span.glyphicon.glyphicon_user aria_label: 'Member ID or name'
-          end
+          _input.form_control autofocus: true, value: @search_id,
+            placeholder: 'id', data_field: 'id', onInput: self.update
+          _input.form_control value: @search_name,
+            placeholder: 'name', data_field: 'name', onInput: self.update
+          _input.form_control value: @search_status,
+            placeholder: 'status', data_field: 'status', onInput: self.update
         end
+        _span.help_block 'Use quotes for an exact match, e.g. "Sam Ruby".'
       end
     end
 
     if not @ready
       _p 'loading...'
-    elsif @list.length == 0 and @search.length > 0
+    elsif @list.length == 0 and (@search_id + @search_name + @search_status).length > 0
       _p 'none found'
     else
       _table.table.table_hover do
