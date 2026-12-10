@@ -224,8 +224,7 @@ def parse(id, site, name, podling=false)
     if (txt =~ SiteStandards::COMMON_CHECKS['trademarks'][SiteStandards::CHECK_CAPTURE] and not data[:trademarks]) or
         txt =~ /are trademarks of [Tt]he Apache Software/
       t, p = getText(txt, node)
-      # drop previous text if it looks like Copyright sentence
-      data[:trademarks] = t.sub(/^.*?Copyright .+? Foundation[.]?/, '').strip
+      data[:trademarks] = SiteStandards.trademark_text(t)
       data[:tradeparent] = p if p
     end
     if txt =~ SiteStandards::COMMON_CHECKS['copyright'][SiteStandards::CHECK_CAPTURE]
