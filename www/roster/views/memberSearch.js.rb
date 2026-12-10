@@ -108,10 +108,6 @@ class MemberSearch < Vue
       _p 'loading...'
     elsif @list.length == 0 and @search.length > 0
       _p 'none found'
-    elsif @search.length == 0
-      _p "#{@members.length} members. Enter an id, name or status to search."
-    elsif @list.length > 99
-      _p "#{@list.length} entries match"
     else
       _table.table.table_hover do
         _thead do
