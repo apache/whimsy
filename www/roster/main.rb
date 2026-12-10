@@ -349,6 +349,30 @@ get '/members' do
   _html :members
 end
 
+# data for the searchable member list
+get '/members/index.json' do
+  members = ASF.dup(ASF::Member.list)
+  ldap = ASF.members
+  ASF::Person.preload('cn', ldap)
+  ldap.each do |person|
+    if members[person.id]
+      members[person.id][:name] = person.cn
+    else
+      members[person.id] = {name: person.cn, issue: 'Not in members.txt'}
+    end
+  end
+  list = members.sort_by {|_id, info| info[:name] || '_'}.map do |id, info|
+    issue = info[:issue]
+    in_ldap = ldap.include? ASF::Person.find(id)
+    unless in_ldap
+      issue ||= 'Not in LDAP "member" group' unless info['status']
+    end
+    {id: id, name: info[:name] || '', status: info['status'], issue: issue,
+      ldap: in_ldap}
+  end
+  _json list
+end
+
 get '/members.json' do
   _json Hash[ASF.members.map {|person| [person.id, person.public_name]}.sort]
 end
