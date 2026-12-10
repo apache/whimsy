@@ -152,6 +152,11 @@ module SiteStandards
 
   }
 
+  # Remove the copyright notice without discarding a preceding trademark attribution.
+  def trademark_text(text)
+    text.sub(/Copyright .+? Foundation[.]?/, '').strip
+  end
+
   SITE_PASS       = 'label-success'
   SITE_WARN       = 'label-warning'
   SITE_FAIL       = 'label-danger'
