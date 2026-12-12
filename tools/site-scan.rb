@@ -286,7 +286,8 @@ def parse(id, site, name, podling=false)
     data[:resources] = 'Not checked'
   else
     cmd = ['node', '/srv/whimsy/tools/scan-page.js', site]
-    out, err, status = exec_with_timeout(cmd, 60)
+    # Must be shorter than timeout in scan-page.js
+    out, err, status = exec_with_timeout(cmd, 90)
     if status
       ext_urls = out.split("\n").reject {|x| ASFDOMAIN.asfhost? x}.tally
       resources = ext_urls.values.sum

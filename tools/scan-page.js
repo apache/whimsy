@@ -134,7 +134,8 @@ function getHost(url) {
       }
     }
   });
-  let result = await page.goto(target);
+  // Must be less than timeout in site-scan.rb
+  let result = await page.goto(target, { waitUntil: 'domcontentloaded', timeout: 60_000 });
   let status = result.status();
   if (status && status != 200) {
     let url = result.url();
