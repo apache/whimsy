@@ -94,7 +94,7 @@ module SiteStandards
       CHECK_DOC => '"Sponsorship", "Sponsor Apache", or "Donate" should link to: http://www.apache.org/foundation/sponsorship.html',
     },
 
-    'trademarks' => { # textnode_check: if (txt =~ /\btrademarks\b/  and not data[:trademarks]) or txt =~/are trademarks of [Tt]he Apache Software/
+    'trademarks' => {
       CHECK_TEXT => %r{\btrademarks\b},
       CHECK_CAPTURE => %r{\btrademarks\b},
       CHECK_VALIDATE => %r{trademarks of [Tt]he Apache Software Foundation},
@@ -152,9 +152,13 @@ module SiteStandards
 
   }
 
-  # Remove the copyright notice without discarding a preceding trademark attribution.
-  def trademark_text(text)
-    text.sub(/Copyright .+? Foundation[.]?/, '').strip
+  # Keep the first candidate for diagnostics until we find an ASF attribution.
+  def trademark_text(text, previous=nil)
+    # Limit removal to the ASF copyright notice, never a following trademark sentence.
+    candidate = text.sub(/\bCopyright\s+(?:©|\(c\))?[\d\s,–-]*(?:The )?Apache Software Foundation\.?/i, '').strip
+    return previous if previous && !COMMON_CHECKS['trademarks'][CHECK_VALIDATE].match?(candidate)
+
+    candidate
   end
 
   SITE_PASS       = 'label-success'

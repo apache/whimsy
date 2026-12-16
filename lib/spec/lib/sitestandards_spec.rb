@@ -21,7 +21,7 @@ require 'whimsy/sitestandards'
 
 describe SiteStandards do
   describe 'trademark text capture' do
-    notice = 'Apache, ActiveMQ and the Apache feather logo are trademarks of The Apache Software Foundation.'
+    notice = 'Apache, ActiveMQ and the Apache leaf logo are trademarks of The Apache Software Foundation.'
     copyright = 'Copyright © 2025, The Apache Software Foundation.'
     valid = SiteStandards::COMMON_CHECKS['trademarks'][SiteStandards::CHECK_VALIDATE]
 
@@ -38,6 +38,32 @@ describe SiteStandards do
 
     it 'preserves a trademark attribution without a copyright notice' do
       expect(SiteStandards.trademark_text(notice)).to eq(notice)
+    end
+
+    it 'keeps an OpenOffice registered attribution after a footer navigation match' do
+      registered = 'Apache, OpenOffice, OpenOffice.org and the seagull logo are registered trademarks of The Apache Software Foundation.'
+      navigation = 'governance · trademarks · sponsorship'
+      expect(SiteStandards.trademark_text("#{copyright} #{registered}", navigation)).to eq(registered)
+    end
+
+    it 'preserves the Solr attributions and ignores a later unrelated trademark link' do
+      solr = 'Apache and the Apache logo are trademarks of The Apache Software Foundation. ' \
+             'Apache Lucene, Apache Solr and their respective logos are trademarks of the Apache Software Foundation.'
+      captured = SiteStandards.trademark_text("#{solr} #{copyright}")
+      expect(captured).to eq(solr)
+      expect(SiteStandards.trademark_text('All non-Apache logos are the trademarks of their respective owners.', captured)).to eq(solr)
+    end
+
+    it 'keeps a registered attribution when the preceding copyright names another owner' do
+      registered = 'Apache and the Apache leaf logo are registered trademarks of the Apache Software Foundation.'
+      expect(SiteStandards.trademark_text("Copyright 2025 Example Inc. #{registered}")).to include(registered)
+    end
+
+    it 'recognizes a combined trademarks or registered trademarks attribution' do
+      combined = 'Apache and the Apache leaf logo are trademarks or registered trademarks of The Apache Software Foundation.'
+      captured = SiteStandards.trademark_text("Copyright (c) 2010-2025, The Apache Software Foundation. #{combined}", 'trademarks')
+      expect(captured).to eq(combined)
+      expect(captured).to match(valid)
     end
 
     it 'does not validate a copyright notice as a trademark attribution' do
