@@ -80,6 +80,91 @@ describe ASF::Committee do
     end
   end
 
+  describe 'ASF::Committee.parse_committee_info_nocache' do
+    # An office listed in section 3 has an advisory committee (as a PMC is listed there), which the roster
+    # tool manages like any non-PMC committee; an office with no such block is an officer and nothing else.
+    contents = <<~CINFO
+      INFORMATION ABOUT THE ASF COMMITTEES
+
+      1. APACHE SOFTWARE FOUNDATION COMMITTEES
+
+      The Apache Software Foundation has the following Project Management
+      Committees (PMCs):
+
+          NAME                    CHAIR
+          ----------              ---------------
+          HTTP Server             Ann Example <ann@apache.org>
+
+
+      The ASF also has the following Board Committees:
+
+          NAME                      CHAIR
+          ----------                ---------------
+          Legal Affairs             Zed Example <zed@apache.org>
+
+
+      The ASF also has the following Executive Officers:
+
+          Office                        Officer
+          ----------                    ---------------
+          President                     Pat Example <pat@apache.org>
+
+
+      The ASF also has the following additional Officers:
+
+          Office                        Officer
+          ----------                    ---------------
+          Responsible AI                Jeff Genender <jgenender@apache.org>
+          W3C Relations                 Wendy Example <wendy@apache.org>
+
+
+      2. REPORTING PROCESS AND SCHEDULE
+
+      Next month
+      ----------
+         HTTP Server
+
+      3. COMMITTEE MEMBERSHIP AND CHANGE PROCESS
+
+      * HTTP Server  (est. 02/1995)
+          Ann Example                <ann@apache.org>                 [2001-01-01]
+
+      * Responsible AI  (est. 07/2026)
+          Jeff Genender              <jgenender@apache.org>           [2026-07-22]
+          Bea Example                <bea@apache.org>                 [2026-08-01]
+
+      * Legal Affairs  (est. 03/2007)
+          Zed Example                <zed@apache.org>                 [2007-03-01]
+    CINFO
+
+    nonpmcs, officers, committees = ASF::Committee.parse_committee_info_nocache(contents)
+    names = ->(list) { list.map(&:display_name) }
+
+    it 'should treat an office with a section 3 block as a non-PMC committee' do
+      expect(names.call(nonpmcs)).to include('Responsible AI')
+      office = nonpmcs.find { |c| c.display_name == 'Responsible AI' }
+      expect(office.roster.keys).to eq(%w[jgenender bea])
+    end
+
+    it 'should still list that office as an officer' do
+      expect(names.call(officers)).to include('Responsible AI')
+    end
+
+    it 'should list it among the committees, with its roster' do
+      expect(names.call(committees)).to include('Responsible AI')
+    end
+
+    it 'should not treat an office without a section 3 block as a committee' do
+      expect(names.call(nonpmcs)).not_to include('W3C Relations')
+      expect(names.call(committees)).not_to include('W3C Relations')
+    end
+
+    it 'should leave the other committees as they were' do
+      expect(names.call(nonpmcs)).to include('Legal Affairs')
+      expect(names.call(committees)).to include('HTTP Server')
+    end
+  end
+
   date_established = Date.parse('1970-01-01')
   established_value = '1970-01' # as per yaml
 
