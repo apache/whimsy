@@ -89,6 +89,7 @@ module ASF
       'ocw'                            => 'climate', # is OCW used?
       'portable runtime'               => 'apr',
       'quetzalcoatl'                   => 'quetz',
+      'responsible ai'                 => 'rai',
       'security team'                  => 'security',
       'travel assistance'              => 'tac',
       'web services'                   => 'ws'

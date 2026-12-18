@@ -146,6 +146,12 @@ describe ASF::Committee do
       expect(office.roster.keys).to eq(%w[jgenender bea])
     end
 
+    it 'should name the committee as its LDAP group is named' do
+      office = nonpmcs.find { |c| c.display_name == 'Responsible AI' }
+      expect(office.name).to eq('rai')
+      expect(ASF::Committee.to_canonical('Responsible AI')).to eq('rai')
+    end
+
     it 'should still list that office as an officer' do
       expect(names.call(officers)).to include('Responsible AI')
     end
