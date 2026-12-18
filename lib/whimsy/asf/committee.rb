@@ -89,6 +89,7 @@ module ASF
       'ocw'                            => 'climate', # is OCW used?
       'portable runtime'               => 'apr',
       'quetzalcoatl'                   => 'quetz',
+      'responsible ai'                 => 'rai',
       'security team'                  => 'security',
       'travel assistance'              => 'tac',
       'web services'                   => 'ws'
@@ -626,7 +627,10 @@ module ASF
           end
         end
       end
-      committee_info = (list.values - officers).uniq
+      # an office with a block in section 3 has an advisory committee: it is a committee as well as an office
+      advisory = officers.select { |office| office.roster.any? }
+      nonpmcs += advisory
+      committee_info = (list.values - officers + advisory).uniq
       # Check if there are duplicates.
       committee_info.each do |c|
         if c.chairs.length != 1 && c.name != 'fundraising' # hack to avoid reporting non-PMC entry

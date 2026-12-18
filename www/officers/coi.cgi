@@ -18,7 +18,7 @@ USERID = user.id
 USERNAME = user.cn
 USERMAIL = "#{USERID}@apache.org"
 IDS = Hash.new {|h,k| h[k]=Array.new}
-committees = ASF::Committee.officers + ASF::Committee.nonpmcs
+committees = (ASF::Committee.officers + ASF::Committee.nonpmcs).uniq # an office with an advisory committee is both
 chairs = committees.map do |committee|
   committee.chairs.each do |chair|
     IDS[chair[:id]] << committee.display_name
