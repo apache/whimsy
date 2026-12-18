@@ -6,6 +6,13 @@ on:
       - 'lib/**'
       - 'repository.yml'
 
+  pull_request:
+    branches: [master]
+    paths:
+      - '**/unittestlib.yml'
+      - 'lib/**'
+      - 'repository.yml'
+
   workflow_dispatch:
 
 permissions:  # added using https://github.com/step-security/secure-workflows
