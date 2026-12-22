@@ -82,9 +82,13 @@ class Committer
     response[:podlings] = [] # podling owner or committer (deprecated)
     response[:podling_owner] = [] # PPMC member
     response[:podling_member] = [] # PPMC committer
+    response[:other_projects] = {}
+    other_project_roles = Hash.new {|h, k| h[k] = []}
     pmcs = ASF::Committee.pmcs
+    nonpmcs = ASF::Committee.nonpmcs
     pmc_names = pmcs.map(&:name) # From CI
-    podlings = ASF::Podling.allids
+    nonpmc_names = nonpmcs.map {|x| ASF::Project.ldapname x.name}
+    podlings = ASF::Podling.currentids
 
     # Add group names unless they are a PMC group
     person.groups.map(&:name).each do |group|
@@ -100,8 +104,10 @@ class Committer
       elsif podlings.include? project
         response[:podlings] << project
         response[:podling_owner] << project
+      elsif nonpmc_names.include? project
+        # non-PMC LDAP project; committee members are listed under non-PMCs
       else
-        # TODO should this populate anything?
+        other_project_roles[project] << 'member'
       end
     end
 
@@ -113,8 +119,17 @@ class Committer
       elsif podlings.include? project
         response[:podlings] << project
         response[:podling_member] << project
+      elsif nonpmc_names.include? project
+        # non-PMC LDAP project; committee members are listed under non-PMCs
       else
-        # TODO should this populate anything?
+        other_project_roles[project] << 'committer'
+      end
+    end
+
+    unless other_project_roles.empty?
+      classified = Other.classify(other_project_roles.keys.sort)
+      classified.each_key do |project|
+        response[:other_projects][project] = classified[project].merge(roles: other_project_roles[project].uniq)
       end
     end
 
@@ -273,7 +288,6 @@ class Committer
     response[:pmcs].uniq!
 
     response[:nonPMCchairOf] = [] # use separate list to avoid missing pmc-chair warnings
-    nonpmcs = ASF::Committee.nonpmcs
     nonpmcs.each do |nonpmc|
       response[:nonpmcs] << nonpmc.name if nonpmc.roster.include?(person.id)
       response[:nonPMCchairOf] << nonpmc.name if nonpmc.chairs.map{|ch| ch[:id]}.include?(person.id)

@@ -184,6 +184,24 @@ class Person < Vue
       end
     end
 
+    # Other LDAP projects
+    if @committer.other_projects and @committer.other_projects.keys().length > 0
+      _div.row do
+        _div.name 'Other LDAP projects'
+        _div.value do
+          _ul @committer.other_projects.keys() do |project|
+            info = @committer.other_projects[project]
+            _li do
+              _a project, href: "group/#{project}?type=unattached_project"
+              _ " (#{info.type}"
+              _ " #{info.date}" if info.date and info.date.length > 0
+              _ "; #{info.roles.join(', ')})"
+            end
+          end
+        end
+      end
+    end
+
     if @auth # deprecate using outlook.com
       _div.row do
         _div.name 'Email provider issues'
