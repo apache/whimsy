@@ -84,7 +84,7 @@ class Committer
     response[:podling_member] = [] # PPMC committer
     pmcs = ASF::Committee.pmcs
     pmc_names = pmcs.map(&:name) # From CI
-    podlings = ASF::Podling.allids
+    podlings = ASF::Podling.currentids
 
     # Add group names unless they are a PMC group
     person.groups.map(&:name).each do |group|
