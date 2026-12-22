@@ -91,43 +91,7 @@ get '/other/' do
                 ASF::Committee.pmcs.map(&:name) -
                 ASF::Committee.nonpmcs.map{|x| ASF::Project.ldapname x.name} -
                 ASF::Podling.currentids
-  attics = ASF::Committee.load_committee_metadata[:tlps].filter {|k,v| v[:retired]}
-  merged = ASF::Committee.load_committee_metadata[:tlps].filter {|k,v| v[:merged_into]}
-  @others = {}
-  otherids.each do |id|
-    if merged.include? id # must be done before attic
-      type = "Merged into #{merged[id][:merged_into]}"
-      date = merged[id][:retired]
-    elsif attics.include? id
-      type = 'Attic'
-      date = attics[id][:retired]
-    else
-      podling = ASF::Podling.find(id)
-      if podling
-        case podling.status
-        when 'retired'
-          type = 'Retired Podling'
-          date = podling.enddate.to_s
-        when 'graduated'
-          type = "Podling graduated as #{podling.resolutionURL}"
-          date = podling.enddate.to_s
-        when 'current'
-          type = "Renamed Podling => #{podling.name}"
-          date = ''
-        else
-          type = 'Unknown Podling status - should not happen!'
-          date = podling.status
-        end
-      else # not podling or Attic
-        type = 'Unknown'
-        date = ''
-      end
-    end
-    @others[id] = {
-        type: type,
-        date: date
-      }
-  end
+  @others = Other.classify(otherids)
   _html :other
 end
 

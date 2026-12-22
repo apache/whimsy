@@ -82,8 +82,12 @@ class Committer
     response[:podlings] = [] # podling owner or committer (deprecated)
     response[:podling_owner] = [] # PPMC member
     response[:podling_member] = [] # PPMC committer
+    response[:other_projects] = {}
+    other_project_roles = Hash.new {|h, k| h[k] = []}
     pmcs = ASF::Committee.pmcs
+    nonpmcs = ASF::Committee.nonpmcs
     pmc_names = pmcs.map(&:name) # From CI
+    nonpmc_names = nonpmcs.map {|x| ASF::Project.ldapname x.name}
     podlings = ASF::Podling.currentids
 
     # Add group names unless they are a PMC group
@@ -100,8 +104,8 @@ class Committer
       elsif podlings.include? project
         response[:podlings] << project
         response[:podling_owner] << project
-      else
-        # TODO should this populate anything?
+      elsif !nonpmc_names.include? project
+        other_project_roles[project] << 'owner'
       end
     end
 
@@ -113,8 +117,15 @@ class Committer
       elsif podlings.include? project
         response[:podlings] << project
         response[:podling_member] << project
-      else
-        # TODO should this populate anything?
+      elsif !nonpmc_names.include? project
+        other_project_roles[project] << 'committer'
+      end
+    end
+
+    unless other_project_roles.empty?
+      classified = Other.classify(other_project_roles.keys.sort)
+      classified.each_key do |project|
+        response[:other_projects][project] = classified[project].merge(roles: other_project_roles[project].uniq)
       end
     end
 
@@ -273,7 +284,6 @@ class Committer
     response[:pmcs].uniq!
 
     response[:nonPMCchairOf] = [] # use separate list to avoid missing pmc-chair warnings
-    nonpmcs = ASF::Committee.nonpmcs
     nonpmcs.each do |nonpmc|
       response[:nonpmcs] << nonpmc.name if nonpmc.roster.include?(person.id)
       response[:nonPMCchairOf] << nonpmc.name if nonpmc.chairs.map{|ch| ch[:id]}.include?(person.id)
