@@ -104,8 +104,10 @@ class Committer
       elsif podlings.include? project
         response[:podlings] << project
         response[:podling_owner] << project
-      elsif !nonpmc_names.include? project
-        other_project_roles[project] << 'owner'
+      elsif nonpmc_names.include? project
+        # non-PMC LDAP project; committee members are listed under non-PMCs
+      else
+        other_project_roles[project] << 'member'
       end
     end
 
@@ -117,7 +119,9 @@ class Committer
       elsif podlings.include? project
         response[:podlings] << project
         response[:podling_member] << project
-      elsif !nonpmc_names.include? project
+      elsif nonpmc_names.include? project
+        # non-PMC LDAP project; committee members are listed under non-PMCs
+      else
         other_project_roles[project] << 'committer'
       end
     end
