@@ -150,9 +150,9 @@ module ASF
       end
     end
 
-    # Get the latest completed Meetings dir (i.e. has raw-irc-log; this can be overridden)
+    # Get the latest completed Meetings dir (i.e. has attendance.txt; this can be overridden)
     # TODO: is that the most appropriate file to check?
-    def self.get_latest_completed(mtg_root, sentinel='raw-irc-log')
+    def self.get_latest_completed(mtg_root, sentinel='attendance.txt')
       return Dir[File.join(mtg_root, '2*')].select {|d| File.exist? File.join(d, sentinel) }.max
     end
 
