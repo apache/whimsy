@@ -121,8 +121,6 @@ task :update, [:command] do |_task, args|
     end
   end
 
-  # rebuild API documentation
-  Rake::Task['rdoc'].invoke
 end
 
 # pristine version of update
