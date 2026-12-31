@@ -10,8 +10,37 @@ def mkdir_p?(path)
 end
 
 # Run system and abort if it fails
-def system!(*args)
-  system(*args) or raise 'system!() failed!'
+def system!(...)
+  system(...) or raise 'system!() failed!'
+end
+
+# locate system and passenger rubies and return templates
+def _getrubies
+  sysruby = File.realpath(`which ruby`.chomp)
+  # N.B. The %s is used to insert related commands such as 'bundle' later on
+  sysruby = File.join(File.dirname(sysruby), "%s#{sysruby[/ruby([.\d]*)$/, 1]}")
+  conf = Dir['/etc/apache2/*/passenger.conf'].first
+  ruby = File.read(conf)[/PassengerRuby +"?(.*?)"?$/, 1] if conf
+  if ruby
+    # create the base format string
+    passruby = File.join(File.dirname(ruby), "%s#{ruby[/ruby([.\d]*)$/, 1]}")
+  else
+    passruby = sysruby
+  end
+  return sysruby,passruby
+end
+
+# get bundler for a specific Gemfile
+def _getbundler(sysruby, passruby)
+    ruby = File.read('Gemfile')[/^ruby ['"](.*?)['"]/, 1]
+    ruby = `which ruby#{ruby}`.chomp if ruby
+    if ruby and not ruby.empty?
+      bundler = File.join(File.dirname(ruby), "bundle#{ruby[/ruby([.\d]*)$/, 1]}")
+    else
+      bundler = (File.exist?('config.ru') ? passruby : sysruby) % 'bundle'
+    end
+    bundler = 'bundle' unless File.exist?(bundler)
+    return bundler
 end
 
 # update gems and restart applications as needed
@@ -34,23 +63,10 @@ task :update, [:command] do |_task, args|
     end
   end
 
-  # locate system ruby
-  sysruby = File.realpath(`which ruby`.chomp)
-  # N.B. The %s is used to insert related commands such as 'bundle' later on
-  sysruby = File.join(File.dirname(sysruby), "%s#{sysruby[/ruby([.\d]*)$/, 1]}")
-
-  # locate passenger ruby
-  conf = Dir['/etc/apache2/*/passenger.conf'].first
-  ruby = File.read(conf)[/PassengerRuby "?(.*?)"?$/, 1] if conf
-  if ruby
-    # create the base format string
-    passruby = File.join(File.dirname(ruby), "%s#{ruby[/ruby([.\d]*)$/, 1]}")
-  else
-    passruby = sysruby
-  end
 
   require 'bundler'
   unless Bundler.bundle_path.writable?
+    $stderr.puts '* Collecting list of gems'
     # collect up all gems and install them so the sudo password is only
     # asked for once
     gemlines = Dir['**/Gemfile'].
@@ -90,23 +106,18 @@ task :update, [:command] do |_task, args|
     end
   end
 
+  sysruby, passruby = _getrubies
   # update gems
   $stderr.puts '* Update Gems' # use stderr so output appears in syslog
   Dir['**/Gemfile'].each do |gemfile|
     Dir.chdir File.dirname(gemfile) do
-      ruby = File.read('Gemfile')[/^ruby ['"](.*?)['"]/, 1]
-      ruby = `which ruby#{ruby}`.chomp if ruby
-      if ruby and not ruby.empty?
-        bundler = File.join(File.dirname(ruby), "bundle#{ruby[/ruby([.\d]*)$/, 1]}")
-      else
-        bundler = (File.exist?('config.ru') ? passruby : sysruby) % 'bundle'
-      end
+      bundler = _getbundler sysruby, passruby
 
       locktime = File.mtime('Gemfile.lock') rescue Time.at(0)
 
-      bundler = 'bundle' unless File.exist?(bundler)
-      $stderr.puts "* Processing #{gemfile}"
-      system!(bundler, args.command || 'update')
+      cmd = (args.command&.split) || ['update', '--all']
+      $stderr.puts "* Processing #{gemfile} using bundle #{cmd}"
+      system!(bundler, *cmd)
 
       # if new gems were installed and this directory contains a passenger
       #  application, restart it
@@ -126,6 +137,30 @@ end
 # pristine version of update
 task :pristine do
   Rake::Task[:update].invoke('pristine')
+end
+
+# process all Gemfiles using bundler (default 'bundle check --dry-run')
+task :bundleall, [:params] do |_task, args|
+  cmd = args.to_a
+  cmd = ['check', '--dry-run'] if cmd.size == 0
+  sysruby, passruby = _getrubies
+  Dir['**/Gemfile'].each do |gemfile|
+    Dir.chdir File.dirname(gemfile) do
+      bundler = _getbundler sysruby, passruby
+      $stderr.puts "* Processing #{gemfile} using: bundle #{cmd.join(' ')}"
+      system(bundler, *cmd)
+    end
+  end  
+end
+
+# This reports the latest gem versions, even if they require a later version of Ruby
+task :outdated do
+  Rake::Task[:bundleall].invoke('outdated')
+end
+
+# Report outdated versions that don't require a later version of Ruby
+task :outdatedstrict do
+  Rake::Task[:bundleall].invoke('outdated', '--strict')
 end
 
 # This requires Gems such as Wunderbar to have been set up
