@@ -19,6 +19,8 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - uses: j178/prek-action@4e14d07f9231acabce116ccfca13b13dd9755ece # v3.0.0
+      # must be listed here: https://github.com/apache/infrastructure-actions/blob/main/approved_patterns.yml
+      # This includes versions: https://github.com/apache/infrastructure-actions/blob/main/actions.yml
+      - uses: j178/prek-action@a823005f58e444f53aa44082571ac2cc45c38a87 # v3.1.3
         with:
           extra-args: --all-files
