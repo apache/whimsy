@@ -220,13 +220,17 @@ def parse(id, site, name, podling=false)
   doc.traverse do |node|
     next unless node.is_a?(Nokogiri::XML::Text)
     txt = squash(node.text)
-    # allow override if phrase looks good
-    if (txt =~ SiteStandards::COMMON_CHECKS['trademarks'][SiteStandards::CHECK_CAPTURE] and not data[:trademarks]) or
-        txt =~ /are trademarks of [Tt]he Apache Software/
+    if txt =~ SiteStandards::COMMON_CHECKS['trademarks'][SiteStandards::CHECK_CAPTURE]
       t, p = getText(txt, node)
-      # drop previous text if it looks like Copyright sentence
-      data[:trademarks] = t.sub(/^.*?Copyright .+? Foundation[.]?/, '').strip
-      data[:tradeparent] = p if p
+      captured = SiteStandards.trademark_text(t, data[:trademarks])
+      if captured != data[:trademarks]
+        data[:trademarks] = captured
+        if p
+          data[:tradeparent] = true
+        else
+          data.delete(:tradeparent)
+        end
+      end
     end
     if txt =~ SiteStandards::COMMON_CHECKS['copyright'][SiteStandards::CHECK_CAPTURE]
       t, p = getText(txt, node)

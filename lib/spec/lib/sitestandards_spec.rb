@@ -20,6 +20,64 @@ require 'spec_helper'
 require 'whimsy/sitestandards'
 
 describe SiteStandards do
+  describe 'trademark text capture' do
+    notice = 'Apache, ActiveMQ and the Apache leaf logo are trademarks of The Apache Software Foundation.'
+    copyright = 'Copyright © 2025, The Apache Software Foundation.'
+    valid = SiteStandards::COMMON_CHECKS['trademarks'][SiteStandards::CHECK_VALIDATE]
+
+    it 'preserves a trademark attribution before a copyright notice' do
+      captured = SiteStandards.trademark_text("#{notice} #{copyright} Licensed under Apache License 2.0.")
+      expect(captured).to start_with(notice)
+      expect(captured).to match(valid)
+      expect(captured).not_to include(copyright)
+    end
+
+    it 'preserves a trademark attribution after a copyright notice' do
+      expect(SiteStandards.trademark_text("#{copyright} #{notice}")).to eq(notice)
+    end
+
+    it 'preserves a trademark attribution without a copyright notice' do
+      expect(SiteStandards.trademark_text(notice)).to eq(notice)
+    end
+
+    it 'keeps an OpenOffice registered attribution after a footer navigation match' do
+      registered = 'Apache, OpenOffice, OpenOffice.org and the seagull logo are registered trademarks of The Apache Software Foundation.'
+      navigation = 'governance · trademarks · sponsorship'
+      expect(SiteStandards.trademark_text("#{copyright} #{registered}", navigation)).to eq(registered)
+    end
+
+    it 'preserves the Solr attributions and ignores a later unrelated trademark link' do
+      solr = 'Apache and the Apache logo are trademarks of The Apache Software Foundation. ' \
+             'Apache Lucene, Apache Solr and their respective logos are trademarks of the Apache Software Foundation.'
+      captured = SiteStandards.trademark_text("#{solr} #{copyright}")
+      expect(captured).to eq(solr)
+      expect(SiteStandards.trademark_text('All non-Apache logos are the trademarks of their respective owners.', captured)).to eq(solr)
+    end
+
+    it 'keeps a registered attribution when the preceding copyright names another owner' do
+      registered = 'Apache and the Apache leaf logo are registered trademarks of the Apache Software Foundation.'
+      expect(SiteStandards.trademark_text("Copyright 2025 Example Inc. #{registered}")).to include(registered)
+    end
+
+    it 'recognizes a combined trademarks or registered trademarks attribution' do
+      combined = 'Apache and the Apache leaf logo are trademarks or registered trademarks of The Apache Software Foundation.'
+      captured = SiteStandards.trademark_text("Copyright (c) 2010-2025, The Apache Software Foundation. #{combined}", 'trademarks')
+      expect(captured).to eq(combined)
+      expect(captured).to match(valid)
+    end
+
+    it 'does not validate a copyright notice as a trademark attribution' do
+      captured = SiteStandards.trademark_text(copyright)
+      expect(captured).to eq('')
+      expect(captured).not_to match(valid)
+    end
+
+    it 'does not validate an unrelated trademark notice' do
+      captured = SiteStandards.trademark_text("O'Reilly's camel is a trademark of O'Reilly Media. #{copyright}")
+      expect(captured).not_to match(valid)
+    end
+  end
+
   describe 'check for links to a security page' do
     valid = SiteStandards::COMMON_CHECKS['security'][SiteStandards::CHECK_VALIDATE]
     it "should recognize an absolute link to the ASF-wide page" do
